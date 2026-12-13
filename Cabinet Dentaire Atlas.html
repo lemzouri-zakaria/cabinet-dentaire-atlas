@@ -1,0 +1,450 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cabinet Dentaire Atlas</title>
+<meta name="claude:search" content="Application de gestion pour cabinet dentaire : tableau de bord, fiches patients, agenda des rendez-vous et facturation en dirhams. On ajoute des patients, planifie des soins, termine un rendez-vous pour générer la facture et marque les paiements. Une vue du médecin résume le facturé, l'encaissé, les soins par acte et par praticien, et les impayés. Fond clair bleu-vert, thème sombre automatique. Aussi appelé logiciel de réception, agenda dentiste, facturation cabinet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Concept : poste de réception. Barre de navigation en haut, une vue à la fois, listes denses et modales pour les saisies. */
+:root{
+  --bg:#f2f6f7; --surface:#ffffff; --ink:#10262b; --muted:#5a6f75; --line:#dbe4e7;
+  --accent:#0a7a74; --accent-ink:#ffffff; --accent-soft:#dff2f0;
+  --ok:#1d7443; --ok-soft:#e0f2e7; --warn:#8f5400; --warn-soft:#fcefd2; --bad:#b3261e; --bad-soft:#fbe4e2;
+  --f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1a1d; --surface:#142428; --ink:#e6f0f1; --muted:#93a9ae; --line:#26393d;
+    --accent:#3fc2b8; --accent-ink:#04201e; --accent-soft:#15393a;
+    --ok:#62d08f; --ok-soft:#16301f; --warn:#f0b44c; --warn-soft:#35280e; --bad:#ff8a80; --bad-soft:#3a1a18;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1a1d; --surface:#142428; --ink:#e6f0f1; --muted:#93a9ae; --line:#26393d;
+  --accent:#3fc2b8; --accent-ink:#04201e; --accent-soft:#15393a;
+  --ok:#62d08f; --ok-soft:#16301f; --warn:#f0b44c; --warn-soft:#35280e; --bad:#ff8a80; --bad-soft:#3a1a18;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-block:0 3rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.shell{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* En-tête */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem;padding-block:1.1rem .9rem}
+.brand{display:flex;align-items:center;gap:.65rem;margin-right:auto}
+.brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+.brand b{font-family:var(--f-display);font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
+.brand small{display:block;color:var(--muted);font-size:.78rem;margin-top:-2px}
+nav{display:flex;gap:.25rem;overflow-x:auto;max-width:100%;padding:.25rem;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+nav button{border:0;background:none;padding:.5rem .9rem;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap}
+nav button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+nav button:not([aria-current="page"]):hover{background:var(--accent-soft);color:var(--ink)}
+
+/* Blocs */
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1rem;margin:.6rem 0 1rem}
+.head h1{font-size:1.65rem;margin-right:auto}
+.head p{margin:.2rem 0 0;color:var(--muted);text-transform:capitalize}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.panel>h2{font-size:1rem;padding:.9rem 1rem;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:.5rem}
+.panel>h2 span{color:var(--muted);font-family:var(--f-body);font-weight:500;font-size:.85rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:1rem;margin-top:1rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem}
+.kpi span{display:block;color:var(--muted);font-size:.82rem}
+.kpi b{display:block;font-family:var(--f-display);font-size:1.6rem;margin-top:.15rem;letter-spacing:-.01em}
+.kpi small{color:var(--muted)}
+.kpi.due b{color:var(--warn)}
+
+/* Listes */
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;padding:.8rem 1rem;border-top:1px solid var(--line)}
+.panel>.row:first-of-type,.panel>h2+.row{border-top:0}
+.rowbtn{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
+.rowbtn:hover{background:var(--accent-soft)}
+.main{flex:1 1 220px;min-width:0}
+.main b{display:block;font-weight:600;overflow-wrap:anywhere}
+.main small,.sub{color:var(--muted);font-size:.85rem}
+.time{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.4rem}
+.amount{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;min-width:6rem}
+.acts{display:flex;gap:.4rem;flex-wrap:wrap}
+.empty{padding:1.5rem 1rem;color:var(--muted)}
+
+/* Pastilles */
+.pill{display:inline-block;padding:.12rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.pill.prevu{background:var(--accent-soft);color:var(--accent)}
+.pill.termine,.pill.payee{background:var(--ok-soft);color:var(--ok)}
+.pill.annule{background:var(--bad-soft);color:var(--bad)}
+.pill.attente{background:var(--warn-soft);color:var(--warn)}
+
+/* Boutons et champs */
+.btn{border:1px solid var(--line);background:var(--surface);padding:.5rem .9rem;border-radius:10px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.sm{padding:.3rem .65rem;font-size:.85rem}
+.btn.danger{color:var(--bad)}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.9rem}
+.chip{border:1px solid var(--line);background:var(--surface);padding:.3rem .8rem;border-radius:99px;cursor:pointer;font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{width:100%;max-width:380px;padding:.55rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:.25rem}
+.field input,.field select,.field textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:.8rem}
+.form .full{grid-column:1/-1}
+.err{color:var(--bad);font-size:.88rem;min-height:1.2em;margin:.6rem 0 0}
+
+/* Modale */
+#overlay{position:fixed;inset:0;background:rgba(6,18,20,.55);display:flex;align-items:flex-start;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-y:auto;z-index:20}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;width:100%;max-width:620px;margin-block:auto;padding:1.25rem}
+.modal h2{font-size:1.3rem;margin-bottom:1rem}
+.modal .foot{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:1.1rem}
+.facture{border:1px solid var(--line);border-radius:12px;padding:1rem;background:var(--bg)}
+.facture header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem;margin-bottom:1rem}
+.facture table{width:100%;border-collapse:collapse}
+.facture th{text-align:left;font-size:.78rem;color:var(--muted);font-weight:600;padding:.3rem 0;border-bottom:1px solid var(--line)}
+.facture td{padding:.5rem 0;border-bottom:1px solid var(--line);vertical-align:top}
+.facture .r{text-align:right}
+.total{display:flex;justify-content:space-between;font-family:var(--f-display);font-size:1.2rem;font-weight:700;margin-top:.8rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;margin:0 0 1rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:.6rem 1rem;border-radius:10px;font-size:.9rem;z-index:30;max-width:calc(100% - 32px)}
+.foot-note{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;justify-content:space-between}
+.foot-note button{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;text-decoration:underline}
+@media (prefers-reduced-motion:no-preference){.panel,.kpi{animation:in .25s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="shell">
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.2C10.8 4 9.3 3.4 7.6 3.5 5.4 3.7 4 5.5 4 7.9c0 2.4 1 3.6 1.4 6 .4 2.600.7 6.100 2.200 6.100 1.500 0 1.300-3.400 2.300-4.800.5-.7 1.200-1.100 2.100-1.100s1.600.4 2.100 1.100c1 1.400.8 4.800 2.300 4.800 1.500 0 1.800-3.500 2.200-6.100.4-2.400 1.400-3.600 1.400-6 0-2.400-1.400-4.200-3.600-4.400-1.700-.1-3.200.5-4.400 1.700z"/></svg>
+      <div><b>Cabinet Dentaire Atlas</b><small>Accueil et facturation</small></div>
+    </div>
+    <nav aria-label="Navigation">
+      <button data-tab="dash">Tableau de bord</button>
+      <button data-tab="pat">Patients</button>
+      <button data-tab="rdv">Rendez-vous</button>
+      <button data-tab="fac">Factures</button>
+      <button data-tab="own">Vue du médecin</button>
+    </nav>
+  </div>
+  <main id="view"></main>
+  <div class="foot-note">
+    <span>Aperçu v1 : données d'exemple, enregistrées uniquement dans ce navigateur. Prochaine étape : espace patient (réservation en ligne, historique des visites).</span>
+    <button type="button" data-act="reset">Réinitialiser les exemples</button>
+  </div>
+</div>
+<div id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+(function(){
+const KEY='cabinet-atlas-apercu-v1';
+const ACTES=[{k:'Consultation',p:200},{k:'Radio panoramique',p:250},{k:'Détartrage',p:300},{k:'Extraction',p:400},{k:'Obturation composite',p:500},{k:'Dévitalisation',p:1200},{k:'Blanchiment',p:1800},{k:'Couronne céramique',p:3500}];
+const PRATS=['Dr Amina Benali','Dr Youssef Tazi'];
+const MODES=['Espèces','Carte bancaire','Virement','Chèque'];
+const LBL={prevu:'Prévu',termine:'Terminé',annule:'Annulé',attente:'En attente',payee:'Payée'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const isoL=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>isoL(new Date());
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return isoL(d)};
+const fdate=s=>{if(!s)return '';const p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]};
+const longDate=s=>{const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};
+const mad=n=>Number(n).toLocaleString('fr-FR')+' MAD';
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+const total=i=>i.lignes.reduce((s,l)=>s+l.qty*l.pu,0);
+
+function seed(){
+  const P=[
+    ['Salma El Idrissi','06 12 00 00 01','1991-03-14','salma.elidrissi@exemple.ma','Sensible au froid.'],
+    ['Karim Bennani','06 12 00 00 02','1984-11-02','karim.bennani@exemple.ma',''],
+    ['Hajar Alaoui','06 12 00 00 03','1996-07-25','hajar.alaoui@exemple.ma','Souhaite un blanchiment avant son mariage.'],
+    ['Omar Chraibi','06 12 00 00 04','1978-01-09','','Dent de sagesse inférieure droite douloureuse.'],
+    ['Nadia Lahlou','06 12 00 00 05','1989-09-30','nadia.lahlou@exemple.ma','Traitement en cours sur la 16.'],
+    ['Mehdi Berrada','06 12 00 00 06','1972-05-18','',''],
+    ['Imane Soussi','06 12 00 00 07','2001-12-21','imane.soussi@exemple.ma',''],
+    ['Reda Fassi','06 12 00 00 08','1993-04-06','reda.fassi@exemple.ma','']
+  ].map((r,i)=>({id:'p'+(i+1),nom:r[0],tel:r[1],naissance:r[2],email:r[3],notes:r[4]}));
+  const A=[];const I=[];
+  const yr=new Date().getFullYear();
+  let n=0;
+  function inv(pid,aid,date,acte,dent,pu,statut,mode){
+    n++;const o={id:'f'+n,num:'FAC-'+yr+'-'+String(n).padStart(4,'0'),patientId:pid,apptId:aid,date:date,
+      lignes:[{label:acte+(dent?' (dent '+dent+')':''),qty:1,pu:pu}],statut:statut};
+    if(statut==='payee'){o.mode=mode;o.paidAt=date}
+    I.push(o);return o.id;
+  }
+  function ap(id,pid,date,heure,acte,dent,prat,statut,withInv,istat,mode){
+    const a={id:id,patientId:pid,date:date,heure:heure,acte:acte,dent:dent,praticien:prat,statut:statut};
+    if(withInv){const pu=ACTES.find(x=>x.k===acte).p;a.invoiceId=inv(pid,id,date,acte,dent,pu,istat,mode)}
+    A.push(a);
+  }
+  ap('a1','p6',plus(-14),'10:00','Couronne céramique','26',PRATS[0],'termine',true,'payee','Carte bancaire');
+  ap('a2','p7',plus(-10),'11:30','Consultation','',PRATS[1],'termine',true,'payee','Espèces');
+  ap('a3','p8',plus(-7),'09:30','Détartrage','',PRATS[1],'termine',true,'payee','Espèces');
+  ap('a4','p5',plus(-3),'16:00','Dévitalisation','16',PRATS[0],'termine',true,'attente');
+  ap('a5','p2',plus(-2),'14:30','Consultation','',PRATS[1],'annule',false);
+  ap('a6','p1',today(),'09:00','Détartrage','',PRATS[1],'termine',true,'attente');
+  ap('a7','p2',today(),'10:30','Obturation composite','36',PRATS[0],'prevu',false);
+  ap('a8','p3',today(),'14:00','Blanchiment','',PRATS[1],'prevu',false);
+  ap('a9','p4',today(),'15:30','Extraction','48',PRATS[0],'prevu',false);
+  ap('a10','p1',plus(2),'11:00','Consultation','',PRATS[0],'prevu',false);
+  ap('a11','p5',plus(5),'10:00','Couronne céramique','16',PRATS[0],'prevu',false);
+  return {patients:P,appts:A,invoices:I};
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.patients&&d.appts&&d.invoices)return d}}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+let S=load(),tab='dash',rdvF='today',facF='all',q='';
+const pat=id=>S.patients.find(p=>p.id===id)||{nom:'Patient supprimé',tel:''};
+const nextNum=()=>{const y=new Date().getFullYear();const c=S.invoices.filter(i=>i.num.indexOf('FAC-'+y)===0).length+1;return 'FAC-'+y+'-'+String(c).padStart(4,'0')};
+const due=pid=>S.invoices.filter(i=>i.statut==='attente'&&(!pid||i.patientId===pid)).reduce((s,i)=>s+total(i),0);
+const sortA=(a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure);
+
+/* Vues */
+function vDash(){
+  const t=today();
+  const day=S.appts.filter(a=>a.date===t&&a.statut!=='annule').sort(sortA);
+  const done=day.filter(a=>a.statut==='termine').length;
+  const ym=t.slice(0,7);
+  const cash=S.invoices.filter(i=>i.statut==='payee'&&(i.paidAt||'').indexOf(ym)===0).reduce((s,i)=>s+total(i),0);
+  const pend=S.invoices.filter(i=>i.statut==='attente').sort((a,b)=>a.date.localeCompare(b.date));
+  return `<div class="head"><div><h1>Tableau de bord</h1><p>${esc(longDate(t))}</p></div>
+      <button class="btn primary" data-act="new-rdv">Nouveau rendez-vous</button></div>
+    <div class="kpis">
+      <div class="kpi"><span>Rendez-vous aujourd'hui</span><b class="num">${day.length}</b><small>${done} terminé${done>1?'s':''}</small></div>
+      <div class="kpi"><span>Patients</span><b class="num">${S.patients.length}</b><small>fiches actives</small></div>
+      <div class="kpi due"><span>À encaisser</span><b class="num">${mad(due())}</b><small>${pend.length} facture${pend.length>1?'s':''} en attente</small></div>
+      <div class="kpi"><span>Encaissé ce mois</span><b class="num">${mad(cash)}</b><small>factures payées</small></div>
+    </div>
+    <div class="grid2">
+      <section class="panel"><h2>Agenda du jour <span>${day.length} rendez-vous</span></h2>
+        ${day.length?day.map(rdvRow).join(''):'<div class="empty">Aucun rendez-vous aujourd\'hui.</div>'}</section>
+      <section class="panel"><h2>Factures en attente <span>${mad(due())}</span></h2>
+        ${pend.length?pend.map(invRow).join(''):'<div class="empty">Tout est encaissé.</div>'}</section>
+    </div>`;
+}
+function patList(){
+  const k=q.trim().toLowerCase();
+  const L=S.patients.filter(p=>!k||p.nom.toLowerCase().indexOf(k)>-1||p.tel.replace(/\s/g,'').indexOf(k.replace(/\s/g,''))>-1).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
+  if(!L.length)return '<div class="empty">Aucun patient trouvé.</div>';
+  return L.map(p=>{
+    const last=S.appts.filter(a=>a.patientId===p.id&&a.statut==='termine').sort(sortA).pop();
+    const d=due(p.id);
+    return `<button class="row rowbtn" data-act="open-patient" data-id="${p.id}">
+      <span class="main"><b>${esc(p.nom)}</b><small class="num">${esc(p.tel)}</small></span>
+      <span class="sub">${last?'Dernière visite : '+fdate(last.date):'Pas encore de visite'}</span>
+      <span class="amount">${d?'<span class="pill attente">'+mad(d)+' dû</span>':''}</span></button>`}).join('');
+}
+function vPat(){
+  return `<div class="head"><h1>Patients</h1><button class="btn primary" data-act="new-patient">Nouveau patient</button></div>
+    <div class="chips"><input class="search" id="q" type="search" placeholder="Rechercher par nom ou téléphone" value="${esc(q)}" aria-label="Rechercher un patient"></div>
+    <section class="panel" id="patlist">${patList()}</section>`;
+}
+function rdvRow(a){
+  const p=pat(a.patientId);
+  const acts=a.statut==='prevu'?`<span class="acts"><button class="btn sm primary" data-act="finish" data-id="${a.id}">Terminer et facturer</button><button class="btn sm danger" data-act="cancel" data-id="${a.id}">Annuler</button></span>`
+    :(a.invoiceId?`<span class="acts"><button class="btn sm" data-act="open-inv" data-id="${a.invoiceId}">Voir la facture</button></span>`:'');
+  return `<div class="row"><span class="time">${a.heure}</span>
+    <span class="main"><b>${esc(p.nom)}</b><small>${esc(a.acte)}${a.dent?' · dent '+esc(a.dent):''} · ${esc(a.praticien)}</small></span>
+    <span class="pill ${a.statut}">${LBL[a.statut]}</span>${acts}</div>`;
+}
+function vRdv(){
+  const t=today();
+  const F={today:a=>a.date===t,next:a=>a.date>t,past:a=>a.date<t,all:()=>true}[rdvF];
+  const L=S.appts.filter(F).sort((a,b)=>rdvF==='past'?sortA(b,a):sortA(a,b));
+  let html='',cur='';
+  L.forEach(a=>{if(a.date!==cur){cur=a.date;html+=`<h2 class="sub" style="padding:.7rem 1rem;background:var(--bg);font-family:var(--f-body);font-size:.85rem;text-transform:capitalize;border-top:1px solid var(--line)">${esc(longDate(a.date))}</h2>`}html+=rdvRow(a)});
+  const chips=[['today','Aujourd\'hui'],['next','À venir'],['past','Passés'],['all','Tous']].map(c=>`<button class="chip" data-act="rdv-f" data-v="${c[0]}" aria-pressed="${rdvF===c[0]}">${c[1]}</button>`).join('');
+  return `<div class="head"><h1>Rendez-vous</h1><button class="btn primary" data-act="new-rdv">Nouveau rendez-vous</button></div>
+    <div class="chips">${chips}</div>
+    <section class="panel">${L.length?html:'<div class="empty">Aucun rendez-vous dans cette sélection.</div>'}</section>`;
+}
+function invRow(i){
+  const p=pat(i.patientId);
+  return `<button class="row rowbtn" data-act="open-inv" data-id="${i.id}">
+    <span class="main"><b>${esc(p.nom)}</b><small class="num">${esc(i.num)} · ${fdate(i.date)}</small></span>
+    <span class="pill ${i.statut}">${LBL[i.statut]}</span><span class="amount">${mad(total(i))}</span></button>`;
+}
+function vFac(){
+  const L=S.invoices.filter(i=>facF==='all'||i.statut===facF).sort((a,b)=>b.num.localeCompare(a.num));
+  const chips=[['all','Toutes'],['attente','En attente'],['payee','Payées']].map(c=>`<button class="chip" data-act="fac-f" data-v="${c[0]}" aria-pressed="${facF===c[0]}">${c[1]}</button>`).join('');
+  return `<div class="head"><div><h1>Factures</h1><p style="text-transform:none">Une facture se crée en terminant un rendez-vous.</p></div></div>
+    <div class="chips">${chips}</div>
+    <section class="panel">${L.length?L.map(invRow).join(''):'<div class="empty">Aucune facture dans cette sélection.</div>'}</section>`;
+}
+function bars(rows){
+  const m=Math.max(1,...rows.map(r=>r.v));
+  if(!rows.length)return '<div class="empty">Pas encore de données.</div>';
+  return rows.map(r=>`<div class="row"><span class="main"><b>${esc(r.l)}</b><small class="num">${esc(r.t)}</small></span>
+    <span style="flex:1 1 140px;height:10px;background:var(--accent-soft);border-radius:99px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(r.v/m*100)}%;background:var(--accent);border-radius:99px"></span></span>
+    <span class="amount">${r.v}</span></div>`).join('');
+}
+function vOwn(){
+  const t=today(),from=plus(-30),soon=plus(7);
+  const rec=S.appts.filter(a=>a.date>=from&&a.date<=t);
+  const done=rec.filter(a=>a.statut==='termine');
+  const canc=rec.filter(a=>a.statut==='annule').length;
+  const rate=rec.length?Math.round(canc/rec.length*100):0;
+  const billed=S.invoices.filter(i=>i.date>=from).reduce((s,i)=>s+total(i),0);
+  const cash=S.invoices.filter(i=>i.statut==='payee'&&(i.paidAt||'')>=from).reduce((s,i)=>s+total(i),0);
+  const upcoming=S.appts.filter(a=>a.statut==='prevu'&&a.date>=t&&a.date<=soon).length;
+  const revOf=a=>{const i=S.invoices.find(x=>x.id===a.invoiceId);return i?total(i):0};
+  const actes={},prats={};
+  done.forEach(a=>{
+    const x=actes[a.acte]||(actes[a.acte]={n:0,r:0});x.n++;x.r+=revOf(a);
+    const y=prats[a.praticien]||(prats[a.praticien]={n:0,r:0});y.n++;y.r+=revOf(a);
+  });
+  const aRows=Object.keys(actes).map(k=>({l:k,v:actes[k].n,t:mad(actes[k].r)})).sort((a,b)=>b.v-a.v);
+  const pRows=Object.keys(prats).map(k=>({l:k,v:prats[k].n,t:mad(prats[k].r)})).sort((a,b)=>b.v-a.v);
+  const old=S.invoices.filter(i=>i.statut==='attente').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+  return `<div class="head"><div><h1>Vue du médecin</h1><p style="text-transform:none">L'essentiel sur les 30 derniers jours</p></div></div>
+    <div class="kpis">
+      <div class="kpi"><span>Facturé</span><b class="num">${mad(billed)}</b><small>${done.length} soin${done.length>1?'s':''} terminé${done.length>1?'s':''}</small></div>
+      <div class="kpi"><span>Encaissé</span><b class="num">${mad(cash)}</b><small>${billed?Math.round(cash/billed*100):0} % du facturé</small></div>
+      <div class="kpi due"><span>Reste à encaisser</span><b class="num">${mad(due())}</b><small>${S.invoices.filter(i=>i.statut==='attente').length} en attente</small></div>
+      <div class="kpi"><span>Annulations</span><b class="num">${rate} %</b><small>${canc} sur ${rec.length} rendez-vous</small></div>
+      <div class="kpi"><span>À venir (7 jours)</span><b class="num">${upcoming}</b><small>rendez-vous prévus</small></div>
+    </div>
+    <div class="grid2">
+      <section class="panel"><h2>Soins par acte <span>nombre de soins</span></h2>${bars(aRows)}</section>
+      <section class="panel"><h2>Soins par praticien <span>nombre de soins</span></h2>${bars(pRows)}</section>
+    </div>
+    <section class="panel" style="margin-top:1rem"><h2>Impayés les plus anciens <span>${mad(due())} au total</span></h2>
+      ${old.length?old.map(invRow).join(''):'<div class="empty">Aucun impayé.</div>'}</section>`;
+}
+const VIEWS={dash:vDash,pat:vPat,rdv:vRdv,fac:vFac,own:vOwn};
+function render(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
+  $('#view').innerHTML=VIEWS[tab]();save();
+}
+
+/* Modales */
+let lastFocus=null;
+function openModal(html){lastFocus=document.activeElement;$('#modal').innerHTML=html;$('#overlay').hidden=false;const f=$('#modal').querySelector('input,select,button');if(f)f.focus()}
+function closeModal(){$('#overlay').hidden=true;$('#modal').innerHTML='';if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},2600)}
+
+function patientForm(id){
+  const p=id?S.patients.find(x=>x.id===id):{nom:'',tel:'',naissance:'',email:'',notes:''};
+  openModal(`<h2>${id?'Modifier la fiche':'Nouveau patient'}</h2>
+  <form id="fpat" data-id="${id||''}" class="form" novalidate>
+    <div class="field full"><label for="f-nom">Nom complet</label><input id="f-nom" name="nom" value="${esc(p.nom)}" required autocomplete="off"></div>
+    <div class="field"><label for="f-tel">Téléphone</label><input id="f-tel" name="tel" type="tel" value="${esc(p.tel)}" placeholder="06 00 00 00 00"></div>
+    <div class="field"><label for="f-nai">Date de naissance</label><input id="f-nai" name="naissance" type="date" value="${esc(p.naissance)}"></div>
+    <div class="field full"><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" value="${esc(p.email)}"></div>
+    <div class="field full"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes" rows="3">${esc(p.notes)}</textarea></div>
+    <p class="err full" id="ferr" role="alert"></p>
+    <div class="foot full"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div>
+  </form>`);
+}
+function rdvForm(pid){
+  const opts=S.patients.slice().sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).map(p=>`<option value="${p.id}"${p.id===pid?' selected':''}>${esc(p.nom)}</option>`).join('');
+  openModal(`<h2>Nouveau rendez-vous</h2>
+  <form id="frdv" class="form" novalidate>
+    <div class="field full"><label for="r-pat">Patient</label><select id="r-pat" name="patientId">${opts}</select></div>
+    <div class="field"><label for="r-date">Date</label><input id="r-date" name="date" type="date" value="${today()}" required></div>
+    <div class="field"><label for="r-heure">Heure</label><input id="r-heure" name="heure" type="time" value="09:00" step="900" required></div>
+    <div class="field"><label for="r-acte">Acte</label><select id="r-acte" name="acte">${ACTES.map(a=>`<option value="${esc(a.k)}">${esc(a.k)} · ${a.p} MAD</option>`).join('')}</select></div>
+    <div class="field"><label for="r-dent">Dent (numéro FDI, facultatif)</label><input id="r-dent" name="dent" inputmode="numeric" maxlength="2" placeholder="ex. 36"></div>
+    <div class="field full"><label for="r-prat">Praticien</label><select id="r-prat" name="praticien">${PRATS.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+    <p class="err full" id="ferr" role="alert"></p>
+    <div class="foot full"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn primary" type="submit">Planifier</button></div>
+  </form>`);
+}
+function patientDetail(id){
+  const p=S.patients.find(x=>x.id===id);if(!p)return;
+  const ap=S.appts.filter(a=>a.patientId===id).sort((a,b)=>sortA(b,a));
+  const iv=S.invoices.filter(i=>i.patientId===id).sort((a,b)=>b.num.localeCompare(a.num));
+  openModal(`<h2>${esc(p.nom)}</h2>
+  <dl class="kv"><dt>Téléphone</dt><dd class="num">${esc(p.tel)||'—'}</dd><dt>Naissance</dt><dd>${p.naissance?fdate(p.naissance):'—'}</dd>
+    <dt>E-mail</dt><dd>${esc(p.email)||'—'}</dd><dt>Notes</dt><dd>${esc(p.notes)||'—'}</dd><dt>Reste dû</dt><dd><b class="num">${mad(due(id))}</b></dd></dl>
+  <section class="panel" style="margin-bottom:.8rem"><h2>Historique des soins <span>${ap.length}</span></h2>
+    ${ap.length?ap.map(a=>`<div class="row"><span class="time">${fdate(a.date).slice(0,5)}</span><span class="main"><b>${esc(a.acte)}${a.dent?' · dent '+esc(a.dent):''}</b><small>${esc(a.praticien)}</small></span><span class="pill ${a.statut}">${LBL[a.statut]}</span></div>`).join(''):'<div class="empty">Aucun soin enregistré.</div>'}</section>
+  <section class="panel"><h2>Factures <span>${iv.length}</span></h2>${iv.length?iv.map(invRow).join(''):'<div class="empty">Aucune facture.</div>'}</section>
+  <div class="foot"><button class="btn" data-act="edit-patient" data-id="${id}">Modifier la fiche</button><button class="btn primary" data-act="new-rdv" data-pid="${id}">Nouveau rendez-vous</button></div>`);
+}
+function invoiceView(id){
+  const i=S.invoices.find(x=>x.id===id);if(!i)return;
+  const p=pat(i.patientId);
+  const pay=i.statut==='payee'
+    ?`<p class="sub" style="margin:.8rem 0 0">Payée le ${fdate(i.paidAt)} · ${esc(i.mode||'')}</p>`
+    :`<div class="foot" style="align-items:center"><div class="field"><label for="paymode" class="sr" style="margin:0 .5rem 0 0;display:inline">Mode de paiement</label><select id="paymode" style="padding:.45rem .6rem;border:1px solid var(--line);border-radius:9px;background:var(--bg)">${MODES.map(m=>`<option>${m}</option>`).join('')}</select></div><button class="btn primary" data-act="pay" data-id="${i.id}">Marquer comme payée</button></div>`;
+  openModal(`<div class="facture"><header><div><h2 style="margin:0">Facture ${esc(i.num)}</h2><div class="sub">Émise le ${fdate(i.date)}</div></div>
+      <div style="text-align:right"><b>Cabinet Dentaire Atlas</b><div class="sub">Exemple · à remplacer par vos coordonnées</div></div></header>
+    <p style="margin:0 0 .8rem"><span class="sub">Patient</span><br><b>${esc(p.nom)}</b></p>
+    <table><thead><tr><th>Acte</th><th class="r">Qté</th><th class="r">Prix unitaire</th><th class="r">Montant</th></tr></thead><tbody>
+    ${i.lignes.map(l=>`<tr><td>${esc(l.label)}</td><td class="r num">${l.qty}</td><td class="r num">${mad(l.pu)}</td><td class="r num">${mad(l.qty*l.pu)}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="total"><span>Total</span><span class="num">${mad(total(i))}</span></div>
+    <div style="margin-top:.6rem"><span class="pill ${i.statut}">${LBL[i.statut]}</span></div></div>
+  ${pay}<div class="foot"><button class="btn" data-act="close">Fermer</button></div>`);
+}
+
+/* Actions */
+function finish(id){
+  const a=S.appts.find(x=>x.id===id);if(!a||a.statut!=='prevu')return;
+  a.statut='termine';
+  const ac=ACTES.find(x=>x.k===a.acte);
+  const inv={id:uid('f'),num:nextNum(),patientId:a.patientId,apptId:a.id,date:today(),
+    lignes:[{label:a.acte+(a.dent?' (dent '+a.dent+')':''),qty:1,pu:ac?ac.p:0}],statut:'attente'};
+  S.invoices.push(inv);a.invoiceId=inv.id;render();toast('Facture '+inv.num+' créée');invoiceView(inv.id);
+}
+function pay(id){
+  const i=S.invoices.find(x=>x.id===id);if(!i)return;
+  i.statut='payee';i.mode=$('#paymode')?$('#paymode').value:'';i.paidAt=today();
+  render();toast('Paiement enregistré');invoiceView(id);
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='overlay'){closeModal();return}
+  const el=e.target.closest('[data-act],[data-tab]');if(!el)return;
+  if(el.dataset.tab){tab=el.dataset.tab;render();window.scrollTo(0,0);return}
+  const id=el.dataset.id,act=el.dataset.act;
+  if(act==='close')closeModal();
+  else if(act==='new-patient')patientForm();
+  else if(act==='edit-patient')patientForm(id);
+  else if(act==='open-patient')patientDetail(id);
+  else if(act==='new-rdv')rdvForm(el.dataset.pid);
+  else if(act==='rdv-f'){rdvF=el.dataset.v;render()}
+  else if(act==='fac-f'){facF=el.dataset.v;render()}
+  else if(act==='finish')finish(id);
+  else if(act==='cancel'){const a=S.appts.find(x=>x.id===id);if(a){a.statut='annule';render();toast('Rendez-vous annulé')}}
+  else if(act==='open-inv')invoiceView(id);
+  else if(act==='pay')pay(id);
+  else if(act==='reset'){S=seed();tab='dash';render();toast('Exemples réinitialisés')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;$('#patlist').innerHTML=patList()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#overlay').hidden)closeModal()});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target,d=Object.fromEntries(new FormData(f).entries()),err=$('#ferr');
+  if(f.id==='fpat'){
+    if(!d.nom.trim()){err.textContent='Saisissez le nom du patient.';return}
+    const id=f.dataset.id;
+    if(id){Object.assign(S.patients.find(p=>p.id===id),{nom:d.nom.trim(),tel:d.tel,naissance:d.naissance,email:d.email,notes:d.notes})}
+    else S.patients.push({id:uid('p'),nom:d.nom.trim(),tel:d.tel,naissance:d.naissance,email:d.email,notes:d.notes});
+    closeModal();render();toast(id?'Fiche mise à jour':'Patient ajouté');
+  }else if(f.id==='frdv'){
+    if(!d.patientId){err.textContent='Ajoutez d\'abord un patient.';return}
+    if(!d.date||!d.heure){err.textContent='Indiquez la date et l\'heure.';return}
+    if(d.dent&&!/^[1-4][1-8]$/.test(d.dent)){err.textContent='Numéro de dent invalide : utilisez la notation FDI, de 11 à 48.';return}
+    if(S.appts.some(a=>a.statut!=='annule'&&a.date===d.date&&a.heure===d.heure&&a.praticien===d.praticien)){err.textContent=d.praticien+' a déjà un rendez-vous à cette heure.';return}
+    S.appts.push({id:uid('a'),patientId:d.patientId,date:d.date,heure:d.heure,acte:d.acte,dent:d.dent,praticien:d.praticien,statut:'prevu'});
+    closeModal();rdvF=d.date===today()?'today':'next';tab='rdv';render();toast('Rendez-vous planifié');
+  }
+});
+render();
+})();
+</script>
+
+</body></html>
